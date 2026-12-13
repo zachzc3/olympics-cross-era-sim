@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cross-Era Olympics Simulator</title>
+<meta name="description" content="Every Summer Olympics since 1896 and Winter Olympics since 1924: medal tables, nations, sports, athletes, hosts on a map, TV audiences, and a head-to-head sim that compares nations across eras with ratings adjusted for boycotts, field depth and the number of events.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Same look as the cross-era NFL and CFB simulators: a scoreboard for a Games that never happened */
+:root{color-scheme:light dark;--bg:light-dark(#f3f2ee,#101214);--card:light-dark(#ffffff,#181b1f);--ink:light-dark(#16181b,#eceae4);--mute:light-dark(#5d6168,#9a9fa6);--line:light-dark(#dcdad3,#2a2e34);--board:#15171a;--bink:#f5f3ec;--a:#9e1b32;--b:#555;--acc:light-dark(#b4560b,#f0a04b);--c1:light-dark(#257de0,#338ced);--c2:light-dark(#f47230,#e76624);--c3:light-dark(#00b894,#00a888)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,.num{font-family:"Barlow Condensed",Barlow,sans-serif}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;margin:0 0 6px;text-wrap:balance;font-weight:700}
+h2{font-size:28px;line-height:1.1;margin:0 0 12px;font-weight:600}
+.lede{color:var(--mute);margin:0;max-width:68ch}
+.tabs{display:flex;flex-wrap:wrap;gap:2px 4px;margin-top:16px;border-bottom:2px solid var(--line)}
+.tabs a{font:600 17px "Barlow Condensed";color:var(--mute);text-decoration:none;padding:7px 11px;border-bottom:3px solid transparent;margin-bottom:-2px;min-height:38px;white-space:nowrap;border-radius:4px 4px 0 0}
+.tabs a:hover{color:var(--ink);background:color-mix(in srgb,var(--ink) 4%,transparent)}
+.tabs a[aria-current=page]{color:var(--ink);border-color:var(--acc)}
+.pick{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:end;margin-top:22px}
+.side{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;border-top:6px solid var(--a);background:var(--card);padding:12px;border-radius:6px}
+.side.b{border-color:var(--b)}
+.vs{font:600 22px "Barlow Condensed";color:var(--mute);padding-bottom:20px}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:3px}
+select,button,input[type=number]{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+button{cursor:pointer;width:auto;font-weight:600}
+select:focus-visible,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.opts{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;align-items:end}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--card)}
+.seg button{border:0;border-radius:0;min-height:40px;font-weight:500;padding:0 12px;background:transparent}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.presets button{min-height:36px;font-size:14px;font-weight:500;border-radius:20px;padding:0 14px}
+.board{background:var(--board);color:var(--bink);border-radius:10px;overflow:hidden;margin-top:22px;box-shadow:0 14px 30px -18px #000}
+.teams{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.tm{padding:clamp(16px,3vw,28px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px}
+.tm.a{background:linear-gradient(160deg,var(--a),color-mix(in srgb,var(--a) 70%,#000))}
+.tm.b{background:linear-gradient(200deg,var(--b),color-mix(in srgb,var(--b) 70%,#000));grid-template-columns:auto minmax(0,1fr);text-align:right}
+.tm.b .sc{order:-1}
+.yr{font:600 20px "Barlow Condensed";opacity:.85}
+.nm{font:700 clamp(26px,4vw,40px)/1 "Barlow Condensed";text-wrap:balance}
+.rec{font-size:14px;opacity:.85;margin-top:4px}
+.sc{font:700 clamp(56px,10vw,104px)/.9 "Barlow Condensed";font-variant-numeric:tabular-nums;text-shadow:0 3px 0 rgba(0,0,0,.35)}
+.odds{padding:16px clamp(16px,3vw,28px) 20px}
+.bar{display:flex;height:16px;border-radius:8px;overflow:hidden;background:#333}
+.bar i{display:block;height:100%;transition:width .5s}
+.oddrow{display:flex;justify-content:space-between;font:600 26px "Barlow Condensed";margin-top:6px}
+.facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1px;background:#2b2e33;border-top:1px solid #2b2e33}
+.facts.six{grid-template-columns:repeat(6,minmax(0,1fr))}
+.facts div{background:var(--board);padding:12px 16px}
+.facts b{display:block;font:600 24px "Barlow Condensed";white-space:nowrap}
+.facts span{font-size:13px;color:#a9adb3}
+.thead{padding:18px clamp(16px,3vw,28px);font:700 clamp(26px,4vw,38px)/1.05 "Barlow Condensed";border-left:10px solid var(--a)}
+.thead small{display:block;font:500 15px Barlow;color:#a9adb3;margin-top:4px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:24px;margin-top:26px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:18px}
+.fig{position:relative;min-height:280px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.efig{height:420px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+table{width:100%;border-collapse:collapse;font-size:15px}
+th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-size:13px;color:var(--mute);font-weight:600}
+th:first-child,td:first-child,td.l,th.l{text-align:left;white-space:normal}
+.scroll{overflow-x:auto}
+.click tbody tr{cursor:pointer}
+.click tbody tr:hover{background:color-mix(in srgb,var(--acc) 10%,transparent)}
+tr.sel{background:color-mix(in srgb,var(--acc) 18%,transparent)}
+.method{max-width:72ch}.method p{margin:0 0 12px}
+#status{color:var(--mute);margin-top:18px}
+.ectl{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-top:22px}
+.ectl .grow{flex:1 1 240px}
+.ectl .sm{flex:0 0 110px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;min-height:40px}
+.chip{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--card);border-radius:22px;padding:0 4px 0 10px;min-height:40px;font-weight:600}
+.chip i{width:14px;height:14px;border-radius:50%;display:inline-block}
+.chip button{border:0;background:transparent;min-height:36px;width:36px;padding:0;font-size:20px;line-height:1;color:var(--mute)}
+.tip{position:absolute;pointer-events:none;background:var(--board);color:var(--bink);font-size:14px;line-height:1.35;padding:8px 10px;border-radius:6px;max-width:280px;box-shadow:0 6px 18px -8px #000;z-index:2}
+td.w{color:light-dark(#1d7a3e,#6fd394);font-weight:700}
+td.lo{color:light-dark(#b42318,#ff8a80);font-weight:700}
+.sw{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.trophy{color:#c9a227}
+.pchk{display:flex;gap:6px;align-items:center;font-size:14px;color:var(--ink);margin:0;min-height:44px}
+.pchk input{width:18px;height:18px}
+a{color:var(--acc)}
+.axis text{fill:var(--mute);font-size:12px;font-family:Barlow}
+.axis line,.grid line{stroke:var(--line)}
+footer{color:var(--mute);font-size:13px}
+.lg{width:22px;height:22px;object-fit:contain;vertical-align:-6px;margin-right:6px}
+.blogo{width:clamp(48px,7vw,72px);height:clamp(48px,7vw,72px);object-fit:contain;background:rgba(255,255,255,.92);border-radius:50%;padding:6px;flex:none}
+.tid{display:flex;align-items:center;gap:clamp(10px,2vw,16px)}.tm.b .tid{flex-direction:row-reverse}
+.thead{display:flex;align-items:center;gap:14px}.thead .blogo{width:56px;height:56px}
+.coachlk{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+#ftFig{position:relative;height:76vh;overflow:hidden;touch-action:none;cursor:grab;border:1px solid var(--line);border-radius:8px;background:var(--card)}
+#ftSvg{width:100%;height:100%;display:block}
+.fn rect{fill:var(--card);stroke:var(--line);stroke-width:1}.fn text{fill:var(--ink);font:600 12.5px Barlow}.fn text.y{fill:var(--mute);font:500 11px Barlow}
+.fn{cursor:pointer}.fn:hover rect{stroke:var(--acc);stroke-width:2}
+.fe{fill:none;stroke:var(--mute);stroke-width:1.2;opacity:.55}
+#ftSvg.dim .fn:not(.lit){opacity:.18}#ftSvg.dim .fe:not(.lit){opacity:.08}
+.fn.sel rect{stroke:var(--acc);stroke-width:3}.fe.path{stroke:var(--acc);stroke-width:2.5;opacity:1}
+.yl line{stroke:var(--line)}.yl text{fill:var(--mute);font:600 13px "Barlow Condensed"}
+.clist{display:flex;flex-wrap:wrap;gap:6px}.clist a{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);border-radius:16px;padding:2px 10px;text-decoration:none;color:var(--ink);font-size:14px;background:var(--card)}.clist a:hover{border-color:var(--acc)}
+.clist small{color:var(--mute)}
+@media(max-width:760px){.tm.b .tid{flex-direction:row}}
+@media(max-width:760px){.pick,.teams,.grid2{grid-template-columns:minmax(0,1fr)}.vs{padding:0;text-align:center}.tm.b{grid-template-columns:minmax(0,1fr) auto;text-align:left}.tm.b .sc{order:0}.facts,.facts.six{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:13px}.efig{height:320px}}
+</style>
+<style>
+:root{--a:#0b5bb5;--b:#b8201f;--gold:#c9a227;--silver:#9aa1a8;--bronze:#b0703c}
+.fl{width:22px;height:15px;object-fit:cover;vertical-align:-2px;margin-right:6px;border:1px solid color-mix(in srgb,var(--ink) 15%,transparent);border-radius:2px}
+.bfl{width:clamp(52px,7vw,76px);height:auto;max-height:52px;object-fit:contain;border-radius:3px;box-shadow:0 2px 8px -2px #000;flex:none}
+.md{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:4px;vertical-align:0}
+.md.g{background:var(--gold)}.md.s{background:var(--silver)}.md.b{background:var(--bronze)}
+td.g,th.g{color:light-dark(#8a6d00,#e2c24a)}
+.sea{display:flex;gap:4px;margin-left:auto;align-self:center}
+.hdr{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:end;justify-content:space-between}
+.pill{display:inline-block;font-size:12px;font-weight:600;border-radius:10px;padding:1px 8px;background:color-mix(in srgb,var(--acc) 15%,transparent);color:var(--ink)}
+.kv{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:14px}
+.kv div{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.kv b{display:block;font:600 24px "Barlow Condensed"}.kv span{font-size:13px;color:var(--mute)}
+.evl{columns:2 320px;column-gap:28px}.evl div{break-inside:avoid;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+.evl b{font-weight:600}
+#mapFig{position:relative;height:min(62vh,560px);border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
+#mapSvg{width:100%;height:100%;display:block}
+.land{fill:light-dark(#e6e4dc,#22262c);stroke:var(--bg);stroke-width:.5}
+.hostc{stroke:#fff;stroke-width:1.2;cursor:pointer}
+.hostc:hover{stroke:var(--ink);stroke-width:2}
+a.plain{color:inherit;text-decoration:none}a.plain:hover{text-decoration:underline}
+.gl{color:inherit;text-decoration:underline dotted;text-underline-offset:3px}
+input[type=search]{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px;width:100%}
+.bars rect{shape-rendering:crispEdges}
+.warn{border-left:4px solid var(--acc);padding:8px 12px;background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:4px;font-size:14px;margin-top:12px}
+</style>
+<script>/* bump DATA_V whenever a .json data file changes, so browsers fetch the new copy */
+const DATA_V='20261213b';</script>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap">
+<div class="hdr"><div><h1 id="h1">Any nation, any Games, one field</h1>
+<p class="lede" id="lede"></p></div>
+<div class="sea"><div class="seg" id="season"><button data-v="A" aria-pressed="true">All</button><button data-v="S" aria-pressed="false">Summer</button><button data-v="W" aria-pressed="false">Winter</button></div></div></div>
+<nav class="tabs" aria-label="Views"><a href="#sim">Head to head</a><a href="#games">Games</a><a href="#nations">Nations</a><a href="#sports">Sports &amp; events</a><a href="#athletes">Athletes</a><a href="#strength">Era ratings</a><a href="#map">Hosts map</a><a href="#tv">TV audiences</a></nav>
+</div></header>
+
+<main class="band" style="padding-top:0" id="vSim"><div class="wrap">
+<div class="opts" style="margin-top:20px"><div><label>Compare</label><div class="seg" id="simMode"><button data-v="n" aria-pressed="true">Nations</button><button data-v="a" aria-pressed="false">Athletes</button></div></div></div>
+<div id="simN">
+<div class="pick">
+  <div class="side a"><div><label for="nA">Nation A</label><select id="nA"></select></div><div><label for="gA">Games</label><select id="gA"></select></div></div>
+  <div class="vs">vs</div>
+  <div class="side b"><div><label for="nB">Nation B</label><select id="nB"></select></div><div><label for="gB">Games</label><select id="gB"></select></div></div>
+</div>
+<div class="opts">
+  <div><label>Home advantage</label><div class="seg" id="home"><button data-v="n" aria-pressed="true">Taken out</button><button data-v="k" aria-pressed="false">Kept</button></div></div>
+  <button id="again">Simulate again</button>
+</div>
+<div class="presets" id="presets"></div>
+</div>
+<div id="simA" hidden>
+<div class="pick">
+  <div class="side a" style="grid-template-columns:1fr"><div><label for="aA">Athlete A</label><input type="search" id="aA" list="athList" placeholder="Type a name"></div></div>
+  <div class="vs">vs</div>
+  <div class="side b" style="grid-template-columns:1fr"><div><label for="aB">Athlete B</label><input type="search" id="aB" list="athList" placeholder="Type a name"></div></div>
+</div>
+<datalist id="athList"></datalist>
+<div class="presets" id="aPresets"></div>
+</div>
+<p id="status">Loading…</p>
+<section class="board" id="board" hidden aria-live="polite">
+  <div class="teams">
+    <div class="tm a"><div class="tid"><img class="bfl" id="lgA" alt="" hidden><div><div class="yr" id="yrA"></div><div class="nm" id="nmA"></div><div class="rec" id="recA"></div></div></div><div class="sc num" id="scA"></div></div>
+    <div class="tm b"><div class="tid"><img class="bfl" id="lgB" alt="" hidden><div><div class="yr" id="yrB"></div><div class="nm" id="nmB"></div><div class="rec" id="recB"></div></div></div><div class="sc num" id="scB"></div></div>
+  </div>
+  <div class="odds"><div class="bar"><i id="barA"></i><i id="barB"></i></div>
+  <div class="oddrow"><span id="pA"></span><span style="font-size:15px;font-family:Barlow;font-weight:500;color:#a9adb3;align-self:center;text-align:center" id="pLab">tops the medal table</span><span id="pB"></span></div></div>
+  <div class="facts" id="facts"></div>
+</section>
+<div class="grid2" id="detail" hidden>
+  <div class="card"><h2 id="histH">How the 10,000 Games ended</h2><div class="fig" id="hist"><svg id="hsvg" role="img" aria-label="Histogram of gold-medal margins"></svg><div class="tip" id="histTip" hidden></div></div><p class="note" id="histNote"></p></div>
+  <div class="card"><h2>Tale of the tape</h2><div class="scroll"><table id="tape"></table></div><p class="note" id="tapeNote"></p></div>
+</div>
+<section style="margin-top:34px" class="card" id="bestCard">
+  <div style="display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end"><h2 style="margin:0" id="bestH">Strongest nation-Games</h2></div>
+  <p class="note" style="margin:0 0 10px" id="bestNote">By era-adjusted medal strength: golds it would win at a modern Games. Tap a row, then load it into a slot.</p>
+  <div class="scroll"><table class="click" id="best"></table></div>
+  <div style="margin-top:10px;display:flex;gap:8px"><button id="toA">Load into A</button><button id="toB">Load into B</button><span class="note" id="selNote" style="align-self:center;margin:0"></span></div>
+</section>
+<section class="method" style="margin-top:34px">
+  <h2>How it works, and what it can't know</h2>
+  <p><b>Shares, not counts.</b> A nation's strength at a Games is its share of the golds, silvers and bronzes awarded there, from the official medal table. Shares already allow for the number of events: 43 at Athens 1896, 329 at Paris 2024.</p>
+  <p><b>Missing teams (boycotts and bans).</b> When a team that normally wins medals was absent (the Soviet bloc in 1984, the U.S.-led boycott of 1980, Germany in 1920, 1924 and 1948), everyone else's share is inflated. For each absent team the model takes its share at the nearest Games of the same season either side (within <span id="mWin"></span> years, with a host's share deflated for home advantage) and shrinks the present teams' shares by the total: the <i>field factor</i>. Los Angeles 1984 gets <span id="m84"></span>, Moscow 1980 <span id="m80"></span>.</p>
+  <p><b>Depth of the field.</b> Winning a third of the medals in a field of a dozen serious nations is easier than in a field of eighty. The model measures depth as the effective number of medal-winning nations (the inverse of the sum of squared shares) and scales a share by the square root of that depth over the average of the last five Games of the same season, capped at 1: the <i>depth factor</i>. St. Louis 1904, where Americans won 85% of the medals, gets <span id="m04"></span>.</p>
+  <p><b>Home advantage.</b> Hosts win on average <span id="mHost"></span> times their usual share (Summer and Winter). With home advantage taken out, a host's share is divided by that.</p>
+  <p><b>The simulation.</b> Each side's adjusted shares are played out over the events of the latest Games of that season (<span id="mEv"></span>): in every event each side wins gold, silver or bronze with its adjusted share as the chance, with a little day-to-day form, 10,000 times. A side tops the table on golds, then silvers, then bronzes.</p>
+  <p><b>The big caveat.</b> Every rating is relative to the field of its own Games. It can't know that 1900 had amateurs entering by mail, that doping programmes inflated some eras, or that the sports on the programme changed. Comparing Summer with Winter isn't attempted.</p>
+</section>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vGames" hidden><div class="wrap">
+<div class="ectl"><div class="grow" style="flex:0 1 360px"><label for="gSel">Games</label><select id="gSel"></select></div></div>
+<div id="gOne"></div>
+<div class="card" style="margin-top:22px"><h2>Every Games</h2><div class="scroll"><table class="click" id="gAll"></table></div>
+<p class="note">Field factor: share of the medals the teams present would have won against the full field (1 = nobody strong missing). Depth: how spread the medals were, against recent Games (1 = as deep).</p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vNations" hidden><div class="wrap">
+<div class="ectl">
+ <div class="grow" style="flex:0 1 360px"><label for="nSel">Nation</label><select id="nSel"></select></div>
+ <div><label>Historical teams</label><div class="seg" id="merge"><button data-v="0" aria-pressed="true">Kept apart</button><button data-v="1" aria-pressed="false">Combined with successors</button></div></div>
+</div>
+<div id="nOne"></div>
+<div class="card" style="margin-top:22px"><h2 id="atH">All-time medal table</h2><div class="scroll"><table class="click" id="nAll"></table></div>
+<p class="note" id="atNote"></p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vSports" hidden><div class="wrap">
+<div class="ectl"><div class="grow" style="flex:0 1 320px"><label for="spSel">Sport</label><select id="spSel"></select></div><div class="grow" style="flex:0 1 420px"><label for="evSel">Event</label><select id="evSel"></select></div></div>
+<div id="spOne"></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vAthletes" hidden><div class="wrap">
+<div class="ectl">
+ <div class="grow"><label for="atQ">Find an athlete</label><input type="search" id="atQ" placeholder="Name"></div>
+ <div class="grow" style="flex:0 1 240px"><label for="atSp">Sport</label><select id="atSp"></select></div>
+ <div class="grow" style="flex:0 1 240px"><label for="atNoc">Nation</label><select id="atNoc"></select></div>
+ <div><label>Rank by</label><div class="seg" id="atSort"><button data-v="m" aria-pressed="true">Medals</button><button data-v="x" aria-pressed="false">Era-adjusted</button></div></div>
+</div>
+<div id="atOne"></div>
+<div class="card" style="margin-top:20px"><div class="scroll"><table class="click" id="atAll"></table></div><p class="note" id="atAllNote"></p></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vStrength" hidden><div class="wrap">
+<div class="card" style="margin-top:22px"><h2>Field factor and depth, Games by Games</h2><div class="fig" style="height:320px" id="fFig"><svg id="fSvg" role="img" aria-label="Field factor and depth by Games"></svg><div class="tip" id="fTip" hidden></div></div><p class="note">Field factor (filled) falls when strong teams stayed home; depth (outline) is low when a few nations won most of the medals. A nation's era-adjusted share is its share times both.</p></div>
+<div class="grid2">
+ <div class="card"><h2>Best Games by nation</h2><div class="ectl" style="margin-top:0"><div class="grow"><label for="sNoc">Nation</label><select id="sNoc"></select></div></div><div class="fig" style="height:300px;margin-top:10px" id="sFig"><svg id="sSvg" role="img" aria-label="Era-adjusted strength by Games"></svg><div class="tip" id="sTip" hidden></div></div><p class="note">Era-adjusted golds at a modern Games, raw share for comparison (thin line).</p></div>
+ <div class="card"><h2>Who missed out</h2><div class="scroll"><table id="absT"></table></div><p class="note">Games where strong teams were absent, with the share of medals the model expects they would have won.</p></div>
+</div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vMap" hidden><div class="wrap">
+<div class="card" style="margin-top:22px"><h2 id="mapH">Every host</h2><div id="mapFig"><svg id="mapSvg" role="img" aria-label="Map of Olympic host cities"></svg><div class="tip" id="mapTip" hidden></div></div>
+<p class="note">Each circle is a Games at its main (opening-ceremony) stadium; blue Summer, white-edged teal Winter. Circles are sized by the number of nations that took part. Tap one to open it.</p></div>
+<div class="grid2"><div class="card"><h2>Hosts by country</h2><div class="scroll"><table id="hostT"></table></div></div><div class="card"><h2>Cities that hosted more than once</h2><div class="scroll"><table id="cityT"></table></div></div></div>
+</div></main>
+
+<main class="band" style="padding-top:0" id="vTv" hidden><div class="wrap">
+<div class="card" style="margin-top:22px"><h2>U.S. primetime audience, every Games</h2><div class="opts" style="margin-top:0"><div class="seg" id="tvM"><button data-v="v" aria-pressed="true">Viewers</button><button data-v="r" aria-pressed="false">Household rating</button></div></div>
+<div class="fig" style="height:340px;margin-top:12px" id="tvFig"><svg id="tvSvg" role="img" aria-label="U.S. primetime Olympic audiences"></svg><div class="tip" id="tvTip" hidden></div></div>
+<p class="note">Average audience of the U.S. network's primetime coverage, as reported by <a href="https://www.sportsmediawatch.com/" target="_blank" rel="noopener">Sports Media Watch</a> (Nielsen figures; from 2016 including cable and streaming, and from Paris 2024 a live afternoon window too, so recent figures are not like-for-like). Ratings for Winter Games before 1992 only.</p></div>
+<div class="card" style="margin-top:20px"><div class="scroll"><table id="tvT"></table></div></div>
+</div></main>
+
+<footer class="band"><div class="wrap">
+<p>Medal tables, events, medalists, hosts and Games facts: <a href="https://en.wikipedia.org/wiki/Olympic_Games" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA 4.0). Flags: Wikimedia Commons (public domain, a few CC BY-SA). U.S. TV audiences: <a href="https://www.sportsmediawatch.com/" target="_blank" rel="noopener">Sports Media Watch</a>, credited per figure. Map: Natural Earth via world-atlas. Not affiliated with the IOC. <a href="https://github.com/zachzc3/olympics-cross-era-sim" target="_blank" rel="noopener">Source and method</a>.</p>
+</div></footer>
+
+<script>
+const $=id=>document.getElementById(id);
+const J=f=>fetch(f+'?v='+DATA_V).then(r=>{if(!r.ok)throw new Error(f+' '+r.status);return r.json()});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const f1=x=>(Math.round(x*10)/10).toFixed(1),pct=x=>Math.round(x*100)+'%',fmt=x=>x==null?'–':x.toLocaleString();
+const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>no(new Error(src));document.head.appendChild(s)});
+let G,GI,M,N,ATH,EV,TV;
+const SEA={A:'All',S:'Summer',W:'Winter'};
+let season=localStorage.getItem('olySeason')||'A';
+const LIN=c=>N[c]?.l||c;
+const nm=c=>N[c]?.n||c;
+const flag=c=>N[c]?.f?`<img class="fl" src="flags/${c}.png" alt="">`:'';
+const nlink=c=>`<a class="plain" href="#nations/${c}">${flag(c)}${esc(nm(c))}</a>`;
+const city=g=>g.city.split(/,| and /)[0].replace(/ \(.*/,'');
+const gname=g=>`${city(g)} ${g.y}`;
+const glink=g=>`<a class="gl" href="#games/${g.id}">${esc(gname(g))}</a>`;
+const SN=s=>s==='S'?'Summer':'Winter';
+const absName=(c,g)=>c==='RUS'&&g.y<1992?'Soviet Union':c==='GER'&&g.y>=1956&&g.y<1992?'Germany':N[c]?nm(c):c;
+const seg=(id,v)=>{for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-pressed',b.dataset.v===v)};
+const segVal=id=>$(id).querySelector('[aria-pressed=true]').dataset.v;
+const onSeg=(id,fn)=>$(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;seg(id,b.dataset.v);fn(b.dataset.v)});
+const inSea=g=>season==='A'||g.s===season;
+const rankOf=(g,c)=>{const i=g.med.findIndex(r=>r[0]===c);return i<0?null:i+1};
+const medRow=(g,c)=>g.med.find(r=>r[0]===c)||[c,0,0,0];
+const MS=['g','s','b'];
+
+const VIEWS={sim:'vSim',games:'vGames',nations:'vNations',sports:'vSports',athletes:'vAthletes',strength:'vStrength',map:'vMap',tv:'vTv'};
+const H1={sim:'Any nation, any Games, one field',games:'Every Games since 1896',nations:'Nations and the all-time table',sports:'Sports and events',athletes:'The most decorated Olympians',strength:'Era ratings',map:'Every host on a map',tv:'TV audiences'};
+const LEDE={sim:'Pick two nations at any two Summer (or Winter) Games and play a modern Games 10,000 times, with medal shares adjusted for boycotts, depth of field and home advantage. Or compare two athletes.',
+games:'Every Summer Olympics from Athens 1896 and Winter Olympics from Chamonix 1924: host, dates, nations, the medal table and every event’s champions.',
+nations:'Every National Olympic Committee’s medals Games by Games. Historical teams (the Soviet Union, East and West Germany, Yugoslavia, Czechoslovakia and others) are kept apart as the IOC keeps them, or can be combined with their successors.',
+sports:'Every event’s medalists, sport by sport, and which nations have ruled each one.',
+athletes:'Every athlete with a gold or two or more medals, ranked by medals or by an era-adjusted score.',
+strength:'How strong was the field? Each Games’ field factor (who was missing) and depth (how spread the medals were), and each nation’s era-adjusted strength over time.',
+map:'Host cities and their main stadiums since 1896.',
+tv:'How many Americans watched each Games in primetime, from Squaw Valley 1960 to Milan Cortina 2026.'};
+
+function route(){
+  const parts=location.hash.slice(1).split('/').map(decodeURIComponent);let v=parts[0]||'sim';if(!VIEWS[v])v='sim';
+  for(const [k,id] of Object.entries(VIEWS))$(id).hidden=k!==v;
+  for(const a of document.querySelectorAll('.tabs a'))a.getAttribute('href')==='#'+v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current');
+  $('h1').textContent=H1[v];$('lede').textContent=LEDE[v];
+  ({sim:routeSim,games:routeGames,nations:routeNations,sports:routeSports,athletes:routeAthletes,strength:routeStrength,map:routeMap,tv:routeTv})[v](parts.slice(1));
+}
+const setHash=h=>{if(location.hash!==h)history.replaceState(null,'',h)};
+
+(async()=>{
+  try{
+    const [g,n]=await Promise.all([J('games.json'),J('nocs.json')]);
+    G=g.games;M=g.meta;N=n;GI=Object.fromEntries(G.map(x=>[x.id,x]));
+  }catch(e){$('status').textContent='Could not load data: '+e.message;return}
+  seg('season',season);
+  onSeg('season',v=>{season=v;localStorage.setItem('olySeason',v);route()});
+  $('mWin').textContent=M.window;$('m84').textContent=GI['1984S'].F.toFixed(2);$('m80').textContent=GI['1980S'].F.toFixed(2);$('m04').textContent=GI['1904S'].D.toFixed(2);
+  $('mHost').textContent=`${M.host_factor.S.toFixed(2)} and ${M.host_factor.W.toFixed(2)}`;
+  $('mEv').textContent=`${M.ref_events.S} events Summer, ${M.ref_events.W} Winter`;
+  initSim();
+  addEventListener('hashchange',route);route();
+})();
+
+/* ---------------- adjusted shares ---------------- */
+function shares(gid,c,neutral){
+  const g=GI[gid];const r=g.r[c]||[0,0,0];
+  const home=neutral&&g.host&&(LIN(g.host)===LIN(c));
+  const f=home?1/M.host_factor[g.s]:1;
+  return r.map(x=>x*f);
+}
+const eqGolds=(gid,c,neutral=true)=>shares(gid,c,neutral)[0]*M.ref_events[GI[gid].s];
+const eqMedals=(gid,c,neutral=true)=>shares(gid,c,neutral).reduce((a,b)=>a+b,0)*M.ref_events[GI[gid].s];
+let BEST=null;
+function bestList(){
+  if(BEST)return BEST;
+  BEST=[];for(const g of G)for(const r of g.med){if(M.not_nations.includes(r[0]))continue;BEST.push({g:g.id,c:r[0],eg:eqGolds(g.id,r[0]),em:eqMedals(g.id,r[0])})}
+  BEST.sort((a,b)=>b.eg-a.eg);return BEST;
+}
+
+/* ---------------- head to head ---------------- */
+let simSel={A:null,B:null},bestPick=null,lastSim=null;
+function initSim(){
+  for(const s of ['A','B']){
+    $('g'+s).addEventListener('change',()=>{fillNations(s);go()});
+    $('n'+s).addEventListener('change',go);
+    $('a'+s).addEventListener('change',goA);
+  }
+  onSeg('home',go);$('again').addEventListener('click',()=>segVal('simMode')==='a'?goA():go());
+  onSeg('simMode',v=>{$('simN').hidden=v!=='n';$('simA').hidden=v!=='a';v==='a'?goA():go()});
+  $('toA').addEventListener('click',()=>loadPick('A'));$('toB').addEventListener('click',()=>loadPick('B'));
+}
+function fillGames(s,sea){
+  const sel=$('g'+s),cur=sel.value;
+  sel.innerHTML=G.filter(g=>g.s===sea).slice().reverse().map(g=>`<option value="${g.id}">${g.y} ${esc(city(g))}</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+}
+function fillNations(s){
+  const g=GI[$('g'+s).value],sel=$('n'+s),cur=sel.value;
+  sel.innerHTML=g.med.filter(r=>!M.not_nations.includes(r[0])).map(r=>`<option value="${r[0]}">${esc(nm(r[0]))} (${r[1]}–${r[2]}–${r[3]})</option>`).join('');
+  if([...sel.options].some(o=>o.value===cur))sel.value=cur;
+}
+function setSide(s,gid,c){const sea=GI[gid].s;fillGames(s,sea);$('g'+s).value=gid;fillNations(s);if([...$('n'+s).options].some(o=>o.value===c))$('n'+s).value=c}
+function routeSim(p){
+  if(p[0]==='a'){seg('simMode','a');$('simN').hidden=true;$('simA').hidden=false;
+    loadAth().then(()=>{if(p[1])$('aA').value=p[1];if(p[2])$('aB').value=p[2];if(!$('aA').value){$('aA').value='Michael Phelps';$('aB').value='Larisa Latynina'}goA()});return}
+  seg('simMode','n');$('simN').hidden=false;$('simA').hidden=true;
+  let [a,b]=[p[0],p[1]];
+  const ok=x=>x&&GI[x.split('-')[0]]&&GI[x.split('-')[0]].r[x.split('-')[1]];
+  if(!ok(a)||!ok(b)){
+    const def=season==='W'?['2026W-NOR','1984W-GDR']:['1984S-USA','1980S-URS'];a=ok(a)?a:def[0];b=ok(b)&&GI[b.split('-')[0]].s===GI[a.split('-')[0]].s?b:def[1];
+  }
+  if(GI[a.split('-')[0]].s!==GI[b.split('-')[0]].s)b=GI[a.split('-')[0]].s==='W'?'1984W-GDR':'1980S-URS';
+  setSide('A',...a.split('-'));setSide('B',...b.split('-'));
+  if(p[2]==='k')seg('home','k');
+  const sea=GI[a.split('-')[0]].s;
+  $('presets').innerHTML=(sea==='S'?[['1984S-USA','1980S-URS','LA 1984 vs Moscow 1980'],['1988S-GDR','2008S-CHN','East Germany 1988 vs China 2008'],['1904S-USA','2024S-USA','USA 1904 vs USA 2024'],['1936S-GER','1972S-URS','Germany 1936 vs USSR 1972'],['2012S-GBR','2024S-FRA','Host vs host: GB 2012 vs France 2024'],['1992S-EUN','2024S-CHN','Unified Team 1992 vs China 2024']]
+   :[['1984W-GDR','2026W-NOR','East Germany 1984 vs Norway 2026'],['1976W-URS','2018W-NOR','USSR 1976 vs Norway 2018'],['1932W-USA','2010W-CAN','USA 1932 vs Canada 2010'],['1964W-AUT','2022W-GER','Austria 1964 vs Germany 2022']])
+   .map(([x,y,t])=>`<button data-a="${x}" data-b="${y}">${esc(t)}</button>`).join('');
+  $('presets').onclick=e=>{const bt=e.target.closest('button');if(bt)location.hash=`#sim/${bt.dataset.a}/${bt.dataset.b}`};
+  drawBest(sea);go();
+}
+function drawBest(sea){
+  $('bestH').textContent=`Strongest ${SN(sea)} nation-Games`;
+  $('bestCard').hidden=false;
+  const L=bestList().filter(x=>GI[x.g].s===sea).slice(0,40);
+  $('best').innerHTML=`<thead><tr><th class="l">#</th><th class="l">Nation</th><th class="l">Games</th><th>Medals</th><th>Share of golds</th><th>Field</th><th>Depth</th><th>Modern golds</th></tr></thead><tbody>`+
+   L.map((x,i)=>{const g=GI[x.g],r=medRow(g,x.c);return `<tr data-k="${x.g}-${x.c}"><td>${i+1}</td><td class="l">${flag(x.c)}${esc(nm(x.c))}</td><td class="l">${esc(gname(g))}</td><td>${r[1]}–${r[2]}–${r[3]}</td><td>${pct(r[1]/g.med.reduce((a,b)=>a+b[1],0))}</td><td>${g.F.toFixed(2)}</td><td>${g.D.toFixed(2)}</td><td class="num"><b>${f1(x.eg)}</b></td></tr>`}).join('')+'</tbody>';
+  $('best').onclick=e=>{const tr=e.target.closest('tr[data-k]');if(!tr)return;for(const t of $('best').querySelectorAll('tr.sel'))t.classList.remove('sel');tr.classList.add('sel');bestPick=tr.dataset.k;$('selNote').textContent=tr.children[1].textContent+', '+tr.children[2].textContent};
+}
+function loadPick(s){if(!bestPick)return;const cur=[`${$('gA').value}-${$('nA').value}`,`${$('gB').value}-${$('nB').value}`];cur[s==='A'?0:1]=bestPick;
+  const sa=GI[cur[0].split('-')[0]].s,sb=GI[cur[1].split('-')[0]].s;if(sa!==sb)cur[s==='A'?1:0]=bestList().find(x=>GI[x.g].s===GI[bestPick.split('-')[0]].s&&`${x.g}-${x.c}`!==bestPick).g+'-'+bestList().find(x=>GI[x.g].s===GI[bestPick.split('-')[0]].s&&`${x.g}-${x.c}`!==bestPick).c;
+  location.hash=`#sim/${cur[0]}/${cur[1]}`+(segVal('home')==='k'?'/k':'')}
+function rnd(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v)}
+function go(){
+  if(segVal('simMode')!=='n')return;
+  const A=[$('gA').value,$('nA').value],B=[$('gB').value,$('nB').value];
+  if(GI[A[0]].s!==GI[B[0]].s){setSide('B',bestList().find(x=>GI[x.g].s===GI[A[0]].s).g,bestList().find(x=>GI[x.g].s===GI[A[0]].s).c);B[0]=$('gB').value;B[1]=$('nB').value}
+  const neutral=segVal('home')==='n',sea=GI[A[0]].s,NE=M.ref_events[sea];
+  setHash(`#sim/${A.join('-')}/${B.join('-')}`+(neutral?'':'/k'));
+  const pa=shares(...A,neutral),pb=shares(...B,neutral);
+  const R=10000,res=new Int16Array(R*6);let winA=0,winB=0,mwA=0,mwB=0;
+  for(let i=0;i<R;i++){
+    const fa=Math.exp(rnd()*0.12),fb=Math.exp(rnd()*0.12);
+    const qa=pa.map(x=>Math.min(.9,x*fa)),qb=pb.map(x=>Math.min(.9,x*fb));
+    let c=[0,0,0,0,0,0];
+    for(let e=0;e<NE;e++)for(let m=0;m<3;m++){const u=Math.random();if(u<qa[m])c[m]++;else if(u<qa[m]+qb[m])c[3+m]++}
+    res.set(c,i*6);
+    const cmp=(c[0]-c[3])||(c[1]-c[4])||(c[2]-c[5])||(Math.random()-.5);cmp>0?winA++:winB++;
+    const t=(c[0]+c[1]+c[2])-(c[3]+c[4]+c[5]);if(t>0)mwA++;else if(t<0)mwB++;else{mwA+=.5;mwB+=.5}
+  }
+  const mean=k=>{let s=0;for(let i=0;i<R;i++)s+=res[i*6+k];return s/R};
+  const m=[0,1,2,3,4,5].map(mean);
+  lastSim={A,B,res,R};
+  board(A,B,[m[0],m[3]],winA/R,winB/R);
+  $('scA').textContent=Math.round(m[0]);$('scB').textContent=Math.round(m[3]);
+  $('pLab').textContent='tops the medal table';
+  const tA=m[0]+m[1]+m[2],tB=m[3]+m[4]+m[5];
+  $('facts').className='facts';
+  $('facts').innerHTML=`<div><b>${Math.round(m[0])}–${Math.round(m[1])}–${Math.round(m[2])}</b><span>${esc(nm(A[1]))} average medals</span></div><div><b>${Math.round(m[3])}–${Math.round(m[4])}–${Math.round(m[5])}</b><span>${esc(nm(B[1]))} average medals</span></div><div><b>${pct(mwA/R)} / ${pct(mwB/R)}</b><span>More medals overall</span></div><div><b>${NE}</b><span>Events played (${SN(sea)} ${G.filter(g=>g.s===sea).at(-1).y})</span></div>`;
+  hist(res,R,0,3,`Gold-medal margin, ${nm(A[1])} minus ${nm(B[1])}`);
+  tape(A,B,neutral);
+}
+function board(A,B,sc,pA,pB){
+  $('status').hidden=true;$('board').hidden=false;$('detail').hidden=false;
+  for(const [s,[gid,c]] of [['A',A],['B',B]]){const g=GI[gid];
+    $('yr'+s).textContent=gname(g)+(g.host&&LIN(g.host)===LIN(c)?' · host':'');$('nm'+s).textContent=nm(c);
+    const r=medRow(g,c);$('rec'+s).textContent=`Actual: ${r[1]} gold, ${r[2]} silver, ${r[3]} bronze · ${ordinal(rankOf(g,c))} of ${g.med.length}`;
+    const im=$('lg'+s);if(N[c]?.f){im.src=`flags/${c}.png`;im.hidden=false}else im.hidden=true;}
+  $('barA').style.cssText=`width:${pA*100}%;background:var(--a)`;$('barB').style.cssText=`width:${pB*100}%;background:var(--b)`;
+  $('pA').textContent=pct(pA);$('pB').textContent=pct(pB);
+}
+const ordinal=n=>n==null?'–':n+(['th','st','nd','rd'][(n%100-20)%10]||['th','st','nd','rd'][n%100]||'th');
+function tape(A,B,neutral){
+  const rows=[];const ga=GI[A[0]],gb=GI[B[0]];
+  const ra=medRow(ga,A[1]),rb=medRow(gb,B[1]);
+  const totg=g=>g.med.reduce((a,b)=>a+b[1],0);
+  const add=(l,a,b)=>rows.push(`<tr><td class="l">${l}</td><td>${a}</td><td>${b}</td></tr>`);
+  add('Medals (G–S–B)',`${ra[1]}–${ra[2]}–${ra[3]}`,`${rb[1]}–${rb[2]}–${rb[3]}`);
+  add('Share of golds',pct(ra[1]/totg(ga)),pct(rb[1]/totg(gb)));
+  add('Events at those Games',ga.events,gb.events);
+  add('Nations taking part',ga.nations,gb.nations);
+  add('Field factor',ga.F.toFixed(2),gb.F.toFixed(2));
+  add('Depth factor',ga.D.toFixed(2),gb.D.toFixed(2));
+  add('Host',ga.host&&LIN(ga.host)===LIN(A[1])?'Yes':'No',gb.host&&LIN(gb.host)===LIN(B[1])?'Yes':'No');
+  add('Modern-equivalent golds',f1(eqGolds(...A,neutral)),f1(eqGolds(...B,neutral)));
+  add('Modern-equivalent medals',f1(eqMedals(...A,neutral)),f1(eqMedals(...B,neutral)));
+  $('tape').innerHTML=`<thead><tr><th class="l"></th><th>${flag(A[1])}${esc(nm(A[1]))} ${ga.y}</th><th>${flag(B[1])}${esc(nm(B[1]))} ${gb.y}</th></tr></thead><tbody>${rows.join('')}</tbody>`;
+  const notes=[ga,gb].filter((g,i,a)=>g.boy&&a.indexOf(g)===i).map(g=>`<b>${esc(gname(g))}:</b> ${esc(g.boy)}`);
+  $('tapeNote').innerHTML=notes.join('<br>')||'No boycott or ban affected either Games.';
+}
+function hist(res,R,ka,kb,label){
+  const d=new Map();let lo=1e9,hi=-1e9;
+  for(let i=0;i<R;i++){const x=res[i*6+ka]-res[i*6+kb];d.set(x,(d.get(x)||0)+1);lo=Math.min(lo,x);hi=Math.max(hi,x)}
+  const svg=$('hsvg'),W=svg.clientWidth||500,H=svg.clientHeight||280,pl=36,pr=10,pt=10,pb=30;
+  const mx=Math.max(...d.values()),xs=x=>pl+(x-lo)/(hi-lo+1)*(W-pl-pr),bw=Math.max(1,(W-pl-pr)/(hi-lo+1)-1);
+  let s=`<g class="axis">`;const step=Math.max(1,Math.ceil((hi-lo)/10));for(let x=Math.ceil(lo/step)*step;x<=hi;x+=step)s+=`<text x="${xs(x)+bw/2}" y="${H-10}" text-anchor="middle">${x>0?'+':''}${x}</text>`;s+='</g>';
+  for(const [x,n] of d){const h=n/mx*(H-pt-pb);s+=`<rect data-x="${x}" data-n="${n}" x="${xs(x)}" y="${H-pb-h}" width="${bw}" height="${h}" fill="${x>0?'var(--a)':x<0?'var(--b)':'var(--mute)'}"/>`}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  const tip=$('histTip');svg.onmousemove=e=>{const r=e.target.closest('rect');if(!r){tip.hidden=true;return}tip.hidden=false;tip.textContent=`Margin ${r.dataset.x>0?'+':''}${r.dataset.x}: ${(r.dataset.n/R*100).toFixed(1)}%`;const b=$('hist').getBoundingClientRect();tip.style.left=(e.clientX-b.left+10)+'px';tip.style.top=(e.clientY-b.top-30)+'px'};svg.onmouseleave=()=>tip.hidden=true;
+  $('histNote').textContent=label+'. Blue: A wins more golds; red: B.';
+}
+
+/* athletes head to head */
+let athIdx=null;
+async function loadAth(){if(ATH)return;ATH=await J('athletes.json');athIdx=new Map(ATH.map((a,i)=>[a.n+' ('+a.c[0]+')',i]));
+  $('athList').innerHTML=ATH.slice(0,4000).map(a=>`<option value="${esc(a.n)}">`).join('')}
+const findAth=q=>{q=q.trim().toLowerCase();return ATH.find(a=>a.n.toLowerCase()===q)||ATH.find(a=>a.n.toLowerCase().includes(q))};
+async function goA(){
+  if(segVal('simMode')!=='a')return;await loadAth();
+  if(!$('aA').value){$('aA').value='Michael Phelps';$('aB').value='Larisa Latynina'}
+  const a=findAth($('aA').value),b=findAth($('aB').value);
+  $('aPresets').innerHTML=[['Michael Phelps','Mark Spitz'],['Usain Bolt','Carl Lewis'],['Marit Bjørgen','Ole Einar Bjørndalen'],['Simone Biles','Larisa Latynina'],['Paavo Nurmi','Emil Zátopek'],['Katie Ledecky','Johannes Høsflot Klæbo']].map(([x,y])=>`<button data-a="${esc(x)}" data-b="${esc(y)}">${esc(x)} vs ${esc(y)}</button>`).join('');
+  $('aPresets').onclick=e=>{const bt=e.target.closest('button');if(bt){$('aA').value=bt.dataset.a;$('aB').value=bt.dataset.b;goA()}};
+  if(!a||!b){$('status').hidden=false;$('status').textContent='No athlete by that name in the medal lists.';return}
+  setHash(`#sim/a/${encodeURIComponent(a.n)}/${encodeURIComponent(b.n)}`);
+  const pA=a.x/(a.x+b.x);
+  $('status').hidden=true;$('board').hidden=false;$('detail').hidden=false;$('bestCard').hidden=true;
+  for(const [s,x] of [['A',a],['B',b]]){$('yr'+s).textContent=`${x.y[0]}${x.y[1]!==x.y[0]?'–'+x.y[1]:''} · ${x.sp.join(', ')}`;$('nm'+s).textContent=x.n;$('rec'+s).textContent=`${x.c.map(nm).join(', ')} · ${x.ng} Games`;const im=$('lg'+s);if(N[x.c[0]]?.f){im.src=`flags/${x.c[0]}.png`;im.hidden=false}else im.hidden=true;$('sc'+s).textContent=x.m[0]}
+  $('barA').style.cssText=`width:${pA*100}%;background:var(--a)`;$('barB').style.cssText=`width:${(1-pA)*100}%;background:var(--b)`;$('pA').textContent=pct(pA);$('pB').textContent=pct(1-pA);$('pLab').textContent='rated the greater Olympian';
+  $('facts').className='facts';
+  $('facts').innerHTML=`<div><b>${a.m.join('–')}</b><span>${esc(a.n)}: G–S–B</span></div><div><b>${b.m.join('–')}</b><span>${esc(b.n)}: G–S–B</span></div><div><b>${f1(a.x)} / ${f1(b.x)}</b><span>Era-adjusted score</span></div><div><b>${a.ng} / ${b.ng}</b><span>Games with a medal</span></div>`;
+  $('histH').textContent='Medal by medal';
+  $('hsvg').innerHTML='';$('histNote').textContent='';
+  await loadEV();
+  const ev=x=>EV.filter(e=>e[3].some(m=>m[2].includes(x.n)&&m[1].some(c=>x.c.includes(c)))).map(e=>[e,e[3].find(m=>m[2].includes(x.n))[0]]);
+  const ea=ev(a),eb=ev(b);
+  athBars(ea,eb,a,b);
+  $('tape').innerHTML=`<thead><tr><th class="l">Games</th><th class="l">${esc(a.n)}</th><th class="l">${esc(b.n)}</th></tr></thead><tbody>`+
+   [...new Set([...ea,...eb].map(([e])=>e[0]))].sort().map(gid=>`<tr><td class="l">${glink(GI[gid])}</td><td class="l">${ea.filter(([e])=>e[0]===gid).map(([e,m])=>`<span class="md ${MS[m]}"></span>${esc(e[2])}`).join('<br>')}</td><td class="l">${eb.filter(([e])=>e[0]===gid).map(([e,m])=>`<span class="md ${MS[m]}"></span>${esc(e[2])}`).join('<br>')}</td></tr>`).join('')+'</tbody>';
+  $('tapeNote').textContent='Score: 3 per gold, 2 per silver, 1 per bronze (team medals 0.6 of that), each times its Games’ field and depth factors. The odds are each score over both.';
+}
+function athBars(ea,eb,a,b){
+  const svg=$('hsvg'),W=svg.clientWidth||500,H=svg.clientHeight||280;
+  const ys=[...new Set([...ea,...eb].map(([e])=>e[0]))].sort();const cnt=(L,g)=>[0,1,2].map(m=>L.filter(([e,mm])=>e[0]===g&&mm===m).length);
+  const mx=Math.max(1,...ys.map(g=>Math.max(cnt(ea,g).reduce((x,y)=>x+y),cnt(eb,g).reduce((x,y)=>x+y))));
+  const bw=(W-40)/ys.length,col=['var(--gold)','var(--silver)','var(--bronze)'];let s='';
+  ys.forEach((g,i)=>{for(const [L,off] of [[ea,0],[eb,1]]){let y=H-28;const c=cnt(L,g);c.forEach((n,m)=>{const h=n/mx*(H-50);y-=h;if(n)s+=`<rect x="${30+i*bw+off*bw*.45+bw*.05}" y="${y}" width="${bw*.4}" height="${h}" fill="${col[m]}" stroke="${off?'var(--b)':'var(--a)'}" stroke-width="1.5"/>`})}
+   s+=`<text x="${30+i*bw+bw/2}" y="${H-10}" text-anchor="middle" class="axis" style="fill:var(--mute);font-size:12px">${g.slice(0,4)}${g[4]==='W'?'W':''}</text>`});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;$('histNote').textContent=`Medals per Games: ${a.n} (blue edge, left) and ${b.n} (red edge, right).`;
+}
+
+/* ---------------- Games ---------------- */
+async function loadEV(){if(!EV)EV=await J('events.json')}
+function routeGames(p){
+  const list=G.filter(inSea);
+  $('gSel').innerHTML=list.slice().reverse().map(g=>`<option value="${g.id}">${g.y} ${SN(g.s)} · ${esc(g.city)}</option>`).join('');
+  const id=GI[p[0]]?p[0]:list.at(-1).id;if(!list.some(g=>g.id===id))$('gSel').insertAdjacentHTML('afterbegin',`<option value="${id}">${GI[id].y} ${SN(GI[id].s)} · ${esc(GI[id].city)}</option>`);
+  $('gSel').value=id;$('gSel').onchange=()=>location.hash='#games/'+$('gSel').value;
+  $('gAll').innerHTML=`<thead><tr><th class="l">Games</th><th class="l">Host</th><th>Nations</th><th>Events</th><th class="l">Top nation</th><th>Field</th><th>Depth</th></tr></thead><tbody>`+
+   list.slice().reverse().map(g=>`<tr data-g="${g.id}"><td class="l">${g.y} ${SN(g.s)}</td><td class="l">${g.host?flag(g.host):''}${esc(g.city)}</td><td>${fmt(g.nations)}</td><td>${fmt(g.events)}</td><td class="l">${flag(g.med[0][0])}${esc(nm(g.med[0][0]))} ${g.med[0][1]}</td><td>${g.F.toFixed(2)}</td><td>${g.D.toFixed(2)}</td></tr>`).join('')+'</tbody>';
+  $('gAll').onclick=e=>{const tr=e.target.closest('tr[data-g]');if(tr)location.hash='#games/'+tr.dataset.g};
+  drawGame(GI[id]);
+}
+async function drawGame(g){
+  const tot=[1,2,3].map(i=>g.med.reduce((a,r)=>a+r[i],0));
+  const prev=G.filter(x=>x.s===g.s&&x.y<g.y).at(-1),next=G.find(x=>x.s===g.s&&x.y>g.y);
+  $('gOne').innerHTML=`<section class="board" style="margin-top:18px"><div class="thead" style="border-color:${g.s==='S'?'var(--a)':'#3aa6a0'}">${g.host&&N[g.host]?.f?`<img class="bfl" src="flags/${g.host}.png" alt="">`:''}<div>${g.y} ${SN(g.s)} Olympics · ${esc(g.city)}<small>${esc(g.open)} – ${esc(g.close)}${g.opened_by?' · opened by '+esc(g.opened_by):''}</small></div></div>
+  <div class="facts six"><div><b>${fmt(g.nations)}</b><span>Nations</span></div><div><b>${fmt(g.athletes)}</b><span>Athletes</span></div><div><b>${fmt(g.events)}</b><span>Events${g.sports?' in '+g.sports+' sports':''}</span></div><div><b>${tot[0]}–${tot[1]}–${tot[2]}</b><span>Medals awarded</span></div><div><b>${g.F.toFixed(2)}</b><span>Field factor</span></div><div><b>${g.D.toFixed(2)}</b><span>Depth factor</span></div></div></section>
+  <p class="note">${prev?`← <a href="#games/${prev.id}">${esc(gname(prev))}</a>`:''} ${next?` · <a href="#games/${next.id}">${esc(gname(next))}</a> →`:''} · Main stadium: ${esc(g.stadium||'–')}</p>
+  ${g.boy?`<div class="warn"><b>Who was missing.</b> ${esc(g.boy)}${g.abs.length?` The model’s missing share: ${g.abs.map(([c,v])=>`${esc(absName(c,g))} ${(v*100).toFixed(1)}%`).join(', ')}.`:''}</div>`:g.abs.length?`<div class="warn"><b>Missing teams (model).</b> ${g.abs.map(([c,v])=>`${esc(absName(c,g))} ${(v*100).toFixed(1)}%`).join(', ')} of the medals.</div>`:''}
+  <div class="grid2"><div class="card"><h2>Medal table</h2><div class="scroll"><table class="click" id="gMed"></table></div><p class="note">From the official table on Wikipedia. Modern golds: the gold share adjusted for field and depth, at ${M.ref_events[g.s]} events, home advantage taken out.</p></div>
+  <div class="card"><h2>Champions by sport</h2><div id="gEv" class="note">Loading events…</div></div></div>`;
+  $('gMed').innerHTML=`<thead><tr><th class="l">#</th><th class="l">Nation</th><th class="g">G</th><th>S</th><th>B</th><th>Total</th><th>Modern golds</th></tr></thead><tbody>`+
+   g.med.map((r,i)=>`<tr data-c="${r[0]}"${r[0]===g.host?' class="sel"':''}><td>${i+1}</td><td class="l">${flag(r[0])}${esc(nm(r[0]))}${r[0]===g.host?' <span class="pill">host</span>':''}</td><td class="g">${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td><td>${r[1]+r[2]+r[3]}</td><td>${f1(eqGolds(g.id,r[0]))}</td></tr>`).join('')+'</tbody>';
+  $('gMed').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.hash='#nations/'+tr.dataset.c};
+  await loadEV();
+  const ev=EV.filter(e=>e[0]===g.id);const bySp={};for(const e of ev)(bySp[e[1]]??=[]).push(e);
+  $('gEv').className='';
+  $('gEv').innerHTML=Object.keys(bySp).sort().map(sp=>`<h3 style="font:600 18px 'Barlow Condensed';margin:14px 0 4px"><a class="plain" href="#sports/${encodeURIComponent(sp)}">${esc(sp)}</a></h3><div class="evl" style="columns:1">${bySp[sp].map(e=>{const gm=e[3].filter(m=>m[0]===0);return `<div><b>${esc(e[2])}</b>: ${gm.map(m=>m[1].map(c=>flag(c)).join('')+esc(m[2].length>3?nm(m[1][0]):m[2].join(', ')||nm(m[1][0]))).join(' · ')}</div>`}).join('')}</div>`).join('')+`<p class="note">${ev.length} of ${g.events} events found in Wikipedia's medalist lists.</p>`;
+}
+
+/* ---------------- Nations ---------------- */
+let merged=false;
+function nocTotals(){
+  const T={};
+  for(const g of G){if(!inSea(g))continue;for(const r of g.med){const k=merged?LIN(r[0]):r[0];const t=T[k]??={c:k,m:[0,0,0],g:new Set(),best:null};for(let i=0;i<3;i++)t.m[i]+=r[i+1];t.g.add(g.id)}}
+  for(const g of G){if(!inSea(g))continue;for(const c of g.part){const k=merged?LIN(c):c;if(T[k])T[k].g.add(g.id)}}
+  return Object.values(T).sort((a,b)=>b.m[0]-a.m[0]||b.m[1]-a.m[1]||b.m[2]-a.m[2]);
+}
+const linName=k=>M.lineages[k]?.n||nm(k);
+function routeNations(p){
+  merged=localStorage.getItem('olyMerge')==='1';seg('merge',merged?'1':'0');
+  $('merge').onclick=e=>{const b=e.target.closest('button');if(!b)return;merged=b.dataset.v==='1';localStorage.setItem('olyMerge',merged?'1':'0');route()};
+  const T=nocTotals();
+  const codes=Object.keys(N).filter(c=>N[c].g.length&&!['ZZX'].includes(c)).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  $('nSel').innerHTML=codes.map(c=>`<option value="${c}">${esc(nm(c))}${N[c].l?' (historical)':''}</option>`).join('');
+  const c=N[p[0]]?p[0]:'USA';$('nSel').value=c;$('nSel').onchange=()=>location.hash='#nations/'+$('nSel').value;
+  $('atH').textContent=`All-time medal table, ${SEA[season]==='All'?'Summer and Winter':SEA[season]}`;
+  $('nAll').innerHTML=`<thead><tr><th class="l">#</th><th class="l">${merged?'Nation (with predecessors)':'NOC'}</th><th>Games</th><th class="g">G</th><th>S</th><th>B</th><th>Total</th></tr></thead><tbody>`+
+   T.map((t,i)=>`<tr data-c="${t.c}"${t.c===c||t.c===LIN(c)?' class="sel"':''}><td>${i+1}</td><td class="l">${flag(t.c)}${esc(merged?linName(t.c):nm(t.c))}${!merged&&N[t.c]?.l?' <span class="pill">historical</span>':''}</td><td>${t.g.size}</td><td class="g">${t.m[0]}</td><td>${t.m[1]}</td><td>${t.m[2]}</td><td>${t.m[0]+t.m[1]+t.m[2]}</td></tr>`).join('')+'</tbody>';
+  $('nAll').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.hash='#nations/'+tr.dataset.c};
+  $('atNote').innerHTML=merged?`Combined: ${Object.entries(M.lineages).map(([k,v])=>`<b>${esc(v.n)}</b> = ${v.m.map(nm).map(esc).join(', ')}`).join('; ')}. The Unified Team (1992) and the neutral teams of 2018–2026 are counted with Russia, though the 1992 team included eleven other former Soviet republics and AIN in 2024–26 included Belarusians.`:'Kept apart, as the IOC lists them: the Soviet Union, the Unified Team (1992), Olympic Athletes from Russia (2018), ROC (2020–22) and Russia are separate entries, as are East Germany, West Germany, the United Team of Germany (1956–64) and Germany; Bohemia, Czechoslovakia and Czechia; Yugoslavia, Serbia and Montenegro and Serbia.';
+  drawNation(c);
+}
+function drawNation(c){
+  const fam=merged?Object.keys(N).filter(x=>LIN(x)===LIN(c)):[c];
+  const rows=G.filter(inSea).filter(g=>fam.some(x=>g.part.includes(x)||g.r[x])).map(g=>{const codes=fam.filter(x=>g.part.includes(x)||g.r[x]);const m=[0,0,0];for(const x of codes){const r=medRow(g,x);for(let i=0;i<3;i++)m[i]+=r[i+1]}
+    return {g,codes,m,eg:codes.reduce((a,x)=>a+eqGolds(g.id,x),0),em:codes.reduce((a,x)=>a+eqMedals(g.id,x),0),rk:codes.length===1?rankOf(g,codes[0]):null}});
+  const tot=[0,1,2].map(i=>rows.reduce((a,r)=>a+r.m[i],0));
+  const best=rows.slice().sort((a,b)=>b.eg-a.eg)[0];
+  const hosted=G.filter(g=>fam.includes(g.host));
+  const title=merged&&M.lineages[LIN(c)]?linName(LIN(c)):nm(c);
+  $('nOne').innerHTML=`<section class="board" style="margin-top:18px"><div class="thead">${N[c]?.f?`<img class="bfl" src="flags/${c}.png" alt="">`:''}<div>${esc(title)} <small>${esc(c)}${N[c]?.l?` · historical team; successor: ${esc(nm(N[c].l))} (<a href="#nations/${N[c].l}" style="color:inherit">open</a>)`:''}${merged&&fam.length>1?' · combined: '+fam.map(esc).join(', '):''}</small></div></div>
+  <div class="facts six"><div><b>${rows.length}</b><span>Games attended</span></div><div><b>${tot[0]}</b><span>Gold</span></div><div><b>${tot[1]}</b><span>Silver</span></div><div><b>${tot[2]}</b><span>Bronze</span></div><div><b>${best?best.g.y+' '+(best.g.s==='S'?'S':'W'):'–'}</b><span>Strongest Games (era-adjusted)</span></div><div><b>${hosted.length}</b><span>Games hosted</span></div></div></section>
+  <div class="card" style="margin-top:20px"><h2>Games by Games</h2><div class="fig" style="height:260px" id="nFig"><svg id="nSvg" role="img" aria-label="Medals by Games"></svg><div class="tip" id="nTip" hidden></div></div><p class="note">Bars: actual golds (filled) and all medals (outline), Summer left in blue and Winter right in teal. Lines: era-adjusted golds at a modern Games of the same season.</p>
+  <div class="scroll" style="margin-top:12px"><table class="click" id="nT"><thead><tr><th class="l">Games</th><th class="l">As</th><th>Rank</th><th class="g">G</th><th>S</th><th>B</th><th>Total</th><th>Field</th><th>Depth</th><th>Modern golds</th><th>Modern medals</th></tr></thead><tbody>${rows.slice().reverse().map(r=>`<tr data-g="${r.g.id}"><td class="l">${r.g.y} ${SN(r.g.s)} · ${esc(city(r.g))}${fam.includes(r.g.host)?' <span class="pill">host</span>':''}</td><td class="l">${r.codes.map(x=>flag(x)+esc(x)).join(' ')}</td><td>${r.rk?ordinal(r.rk):r.m.some(x=>x)?'':'–'}</td><td class="g">${r.m[0]}</td><td>${r.m[1]}</td><td>${r.m[2]}</td><td>${r.m[0]+r.m[1]+r.m[2]}</td><td>${r.g.F.toFixed(2)}</td><td>${r.g.D.toFixed(2)}</td><td>${f1(r.eg)}</td><td>${f1(r.em)}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card" style="margin-top:20px"><h2>Best sports</h2><div id="nSp" class="note">Loading events…</div></div>`;
+  $('nT').onclick=e=>{const tr=e.target.closest('tr[data-g]');if(tr)location.hash='#games/'+tr.dataset.g};
+  nChart(rows);
+  loadEV().then(()=>{
+    const sp={};for(const e of EV){if(!inSea(GI[e[0]]))continue;for(const m of e[3])if(m[1].some(x=>fam.includes(x))){const s=sp[e[1]]??=[0,0,0];s[m[0]]++}}
+    const L=Object.entries(sp).sort((a,b)=>b[1][0]-a[1][0]||b[1][1]-a[1][1]).slice(0,15);
+    $('nSp').className='';
+    $('nSp').innerHTML=L.length?`<div class="scroll"><table><thead><tr><th class="l">Sport</th><th class="g">G</th><th>S</th><th>B</th></tr></thead><tbody>${L.map(([s,m])=>`<tr><td class="l"><a class="plain" href="#sports/${encodeURIComponent(s)}">${esc(s)}</a></td><td class="g">${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td></tr>`).join('')}</tbody></table></div><p class="note">From the event lists (about 97% of events).</p>`:'<p class="note">No medals.</p>';
+  });
+}
+function nChart(rows){
+  const svg=$('nSvg'),W=svg.clientWidth||700,H=svg.clientHeight||260,pl=34,pb=24,pt=10;
+  if(!rows.length){svg.innerHTML='';return}
+  const y0=Math.min(...rows.map(r=>r.g.y))-2,y1=Math.max(...rows.map(r=>r.g.y))+2;
+  const mx=Math.max(1,...rows.map(r=>Math.max(r.m[0]+r.m[1]+r.m[2],r.eg))),x=yr=>pl+(yr-y0)/(y1-y0)*(W-pl-8),bw=Math.max(3,Math.min(16,(W-pl)/(y1-y0)*1.6));
+  const y=v=>H-pb-v/mx*(H-pb-pt);let s='<g class="axis">';
+  const st=mx>100?50:mx>40?20:mx>15?5:mx>6?2:1;
+  for(let v=0;v<=mx;v+=st)s+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-4}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+  for(let yr=Math.ceil(y0/20)*20;yr<=y1;yr+=20)s+=`<text x="${x(yr)}" y="${H-6}" text-anchor="middle">${yr}</text>`;
+  s+='</g>';
+  rows.forEach((r,i)=>{const t=r.m[0]+r.m[1]+r.m[2],cx=x(r.g.y)+(r.g.s==='W'?bw*.55:-bw*.55)-bw/2,col=r.g.s==='S'?'var(--a)':'#3aa6a0';
+    s+=`<rect x="${cx}" y="${y(t)}" width="${bw}" height="${H-pb-y(t)}" fill="none" stroke="${col}"/><rect x="${cx}" y="${y(r.m[0])}" width="${bw}" height="${H-pb-y(r.m[0])}" fill="var(--gold)"/>`});
+  for(const sea of 'SW'){const R=rows.filter(r=>r.g.s===sea);if(R.length)s+=`<polyline fill="none" stroke="${sea==='S'?'var(--a)':'#3aa6a0'}" stroke-width="2.5" points="${R.map(r=>`${x(r.g.y)},${y(r.eg)}`).join(' ')}"/>`}
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  const tip=$('nTip');svg.onmousemove=e=>{const px=e.offsetX*(W/svg.clientWidth);const r=rows.slice().sort((a,b)=>Math.abs(x(a.g.y)-px)-Math.abs(x(b.g.y)-px))[0];if(!r){tip.hidden=true;return}tip.hidden=false;tip.innerHTML=`<b>${esc(gname(r.g))}</b> (${SN(r.g.s)})<br>${r.m.join('–')} (G–S–B)<br>Modern golds ${f1(r.eg)}`;tip.style.left=Math.min(e.offsetX+12,W-200)+'px';tip.style.top=(e.offsetY-10)+'px'};svg.onmouseleave=()=>tip.hidden=true;
+}
+
+/* ---------------- Sports ---------------- */
+async function routeSports(p){
+  await loadEV();
+  const evs=EV.filter(e=>inSea(GI[e[0]]));
+  const sports=[...new Set(evs.map(e=>e[1]))].sort();
+  $('spSel').innerHTML=sports.map(s=>`<option>${esc(s)}</option>`).join('');
+  const sp=sports.includes(p[0])?p[0]:sports.includes('Athletics')?'Athletics':sports[0];$('spSel').value=sp;
+  $('spSel').onchange=()=>location.hash='#sports/'+encodeURIComponent($('spSel').value);
+  const se=evs.filter(e=>e[1]===sp);
+  const names=[...new Set(se.map(e=>e[2]))].sort();
+  const cnt=n=>se.filter(e=>e[2]===n).length;
+  $('evSel').innerHTML=`<option value="">All events (${names.length})</option>`+names.map(n=>`<option value="${esc(n)}">${esc(n)} (${cnt(n)})</option>`).join('');
+  const ev=names.includes(p[1])?p[1]:'';$('evSel').value=ev;
+  $('evSel').onchange=()=>location.hash='#sports/'+encodeURIComponent(sp)+($('evSel').value?'/'+encodeURIComponent($('evSel').value):'');
+  const pool=ev?se.filter(e=>e[2]===ev):se;
+  const T={},A={};
+  for(const e of pool)for(const m of e[3]){for(const c of m[1]){const t=T[c]??=[0,0,0];t[m[0]]++}if(m[1].length===1&&m[2].length<=2)for(const a of m[2]){const k=a+'|'+m[1][0];const t=A[k]??=[0,0,0];t[m[0]]++}}
+  const TL=Object.entries(T).sort((a,b)=>b[1][0]-a[1][0]||b[1][1]-a[1][1]||b[1][2]-a[1][2]);
+  const AL=Object.entries(A).sort((a,b)=>b[1][0]-a[1][0]||b[1][1]-a[1][1]||b[1][2]-a[1][2]).slice(0,25);
+  const gs=[...new Set(pool.map(e=>e[0]))].sort((a,b)=>GI[a].y-GI[b].y);
+  $('spOne').innerHTML=`<div class="kv"><div><b>${pool.length}</b><span>Events contested${ev?'':' (all Games)'}</span></div><div><b>${gs.length}</b><span>Games</span></div><div><b>${gs.length?GI[gs[0]].y:'–'}</b><span>First held</span></div><div><b>${TL.length}</b><span>Nations with a medal</span></div></div>
+  <div class="grid2"><div class="card"><h2>Medals by nation</h2><div class="scroll"><table class="click" id="spT"><thead><tr><th class="l">#</th><th class="l">Nation</th><th class="g">G</th><th>S</th><th>B</th><th>Total</th></tr></thead><tbody>${TL.slice(0,40).map(([c,m],i)=>`<tr data-c="${c}"><td>${i+1}</td><td class="l">${flag(c)}${esc(nm(c))}</td><td class="g">${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td><td>${m[0]+m[1]+m[2]}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Most medals${ev?'':' in '+esc(sp)}</h2><div class="scroll"><table class="click" id="spA"><thead><tr><th class="l">Athlete</th><th class="g">G</th><th>S</th><th>B</th></tr></thead><tbody>${AL.map(([k,m])=>{const [a,c]=k.split('|');return `<tr data-a="${esc(a)}"><td class="l">${flag(c)}${esc(a)}</td><td class="g">${m[0]}</td><td>${m[1]}</td><td>${m[2]}</td></tr>`}).join('')}</tbody></table></div><p class="note">Individual and pairs events; team rosters left out.</p></div></div>
+  <div class="card" style="margin-top:20px"><h2>${ev?esc(ev)+': every Games':'Champions, latest first'}</h2><div class="evl">${pool.slice().sort((a,b)=>GI[b[0]].y-GI[a[0]].y||a[2].localeCompare(b[2])).slice(0,ev?999:300).map(e=>`<div><a class="gl" href="#games/${e[0]}">${GI[e[0]].y}${GI[e[0]].s==='W'?' W':''}</a> ${ev?'':`<b>${esc(e[2])}</b>`} ${[0,1,2].map(k=>e[3].filter(m=>m[0]===k).map(m=>`<span class="md ${MS[k]}"></span>${m[1].map(flag).join('')}${esc(m[2].length&&m[2].length<=2?m[2].join(' / '):nm(m[1][0]))}`).join(' ')).join(' ')}</div>`).join('')}</div>${!ev&&pool.length>300?'<p class="note">Latest 300 shown; pick an event for its full history.</p>':''}</div>`;
+  $('spT').onclick=e=>{const tr=e.target.closest('tr[data-c]');if(tr)location.hash='#nations/'+tr.dataset.c};
+  $('spA').onclick=e=>{const tr=e.target.closest('tr[data-a]');if(tr)location.hash='#athletes/'+encodeURIComponent(tr.dataset.a)};
+}
+
+/* ---------------- Athletes ---------------- */
+async function routeAthletes(p){
+  await loadAth();
+  const pool=ATH.filter(a=>season==='A'||a.s.includes(season));
+  const sps=[...new Set(pool.flatMap(a=>a.sp))].sort(),cs=[...new Set(pool.flatMap(a=>a.c))].sort((a,b)=>nm(a).localeCompare(nm(b)));
+  if(!$('atSp').dataset.s||$('atSp').dataset.s!==season){$('atSp').innerHTML='<option value="">All sports</option>'+sps.map(s=>`<option>${esc(s)}</option>`).join('');$('atNoc').innerHTML='<option value="">All nations</option>'+cs.map(c=>`<option value="${c}">${esc(nm(c))}</option>`).join('');$('atSp').dataset.s=season}
+  const draw=()=>{
+    const q=$('atQ').value.trim().toLowerCase(),sp=$('atSp').value,c=$('atNoc').value,by=segVal('atSort');
+    let L=pool.filter(a=>(!q||a.n.toLowerCase().includes(q))&&(!sp||a.sp.includes(sp))&&(!c||a.c.includes(c)));
+    if(by==='x')L=L.slice().sort((a,b)=>b.x-a.x);
+    $('atAll').innerHTML=`<thead><tr><th class="l">#</th><th class="l">Athlete</th><th class="l">Sport</th><th class="l">Years</th><th class="g">G</th><th>S</th><th>B</th><th>Total</th><th>Era-adjusted</th></tr></thead><tbody>`+
+     L.slice(0,150).map((a,i)=>`<tr data-a="${esc(a.n)}"><td>${i+1}</td><td class="l">${a.c.map(flag).join('')}${esc(a.n)}</td><td class="l">${esc(a.sp.join(', '))}</td><td class="l">${a.y[0]}${a.y[1]!==a.y[0]?'–'+a.y[1]:''}</td><td class="g">${a.m[0]}</td><td>${a.m[1]}</td><td>${a.m[2]}</td><td>${a.m[0]+a.m[1]+a.m[2]}</td><td>${f1(a.x)}</td></tr>`).join('')+'</tbody>';
+    $('atAllNote').textContent=`${L.length.toLocaleString()} athletes${L.length>150?', top 150 shown':''}. Counted from Wikipedia's event lists (about 97% of events), so a few totals may be one short. Era-adjusted: 3/2/1 points per gold/silver/bronze (team medals 0.6 of that) times the Games' field and depth factors.`;
+  };
+  $('atQ').oninput=draw;$('atSp').onchange=draw;$('atNoc').onchange=draw;$('atSort').onclick=e=>{const b=e.target.closest('button');if(b){seg('atSort',b.dataset.v);draw()}};
+  $('atAll').onclick=e=>{const tr=e.target.closest('tr[data-a]');if(tr)location.hash='#athletes/'+encodeURIComponent(tr.dataset.a)};
+  draw();
+  const a=p[0]&&ATH.find(x=>x.n===p[0]);
+  if(!a){$('atOne').innerHTML='';return}
+  await loadEV();
+  const ev=EV.filter(e=>e[3].some(m=>m[2].includes(a.n)&&m[1].some(c=>a.c.includes(c))));
+  $('atOne').innerHTML=`<section class="board" style="margin-top:18px"><div class="thead">${N[a.c[0]]?.f?`<img class="bfl" src="flags/${a.c[0]}.png" alt="">`:''}<div>${esc(a.n)}<small>${a.c.map(nm).map(esc).join(', ')} · ${esc(a.sp.join(', '))} · ${a.y[0]}${a.y[1]!==a.y[0]?'–'+a.y[1]:''}</small></div></div>
+  <div class="facts"><div><b>${a.m[0]}</b><span>Gold</span></div><div><b>${a.m[1]}</b><span>Silver</span></div><div><b>${a.m[2]}</b><span>Bronze</span></div><div><b>${f1(a.x)}</b><span>Era-adjusted score (#${ATH.slice().sort((x,y)=>y.x-x.x).indexOf(a)+1})</span></div></div></section>
+  <div class="card" style="margin-top:14px"><div class="evl">${ev.map(e=>{const m=e[3].find(m=>m[2].includes(a.n));return `<div><span class="md ${MS[m[0]]}"></span><a class="gl" href="#games/${e[0]}">${esc(gname(GI[e[0]]))}</a> · <a class="plain" href="#sports/${encodeURIComponent(e[1])}/${encodeURIComponent(e[2])}">${esc(e[1])}, ${esc(e[2])}</a></div>`}).join('')}</div>
+  <p class="note"><a href="#sim/a/${encodeURIComponent(a.n)}/">Compare with another athlete →</a></p></div>`;
+}
+
+/* ---------------- Era ratings ---------------- */
+function routeStrength(){
+  const list=G.filter(inSea);
+  const svg=$('fSvg'),W=svg.clientWidth||900,H=svg.clientHeight||320,pl=36,pb=26,pt=10,bw=(W-pl)/list.length;
+  const y=v=>H-pb-v*(H-pb-pt);let s='<g class="axis">';for(const v of [0,.25,.5,.75,1])s+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-4}" y="${y(v)+4}" text-anchor="end">${v}</text>`;s+='</g>';
+  list.forEach((g,i)=>{const x=pl+i*bw;s+=`<rect data-i="${i}" x="${x+bw*.12}" y="${y(g.F)}" width="${bw*.38}" height="${H-pb-y(g.F)}" fill="${g.s==='S'?'var(--a)':'#3aa6a0'}"/><rect data-i="${i}" x="${x+bw*.5}" y="${y(g.D)}" width="${bw*.38}" height="${H-pb-y(g.D)}" fill="none" stroke="${g.s==='S'?'var(--a)':'#3aa6a0'}"/>`;
+    if(i%Math.ceil(list.length/16)===0)s+=`<text x="${x+bw/2}" y="${H-8}" text-anchor="middle" style="fill:var(--mute);font-size:11px">${g.y}${g.s==='W'?'W':''}</text>`});
+  svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+  const tip=$('fTip');svg.onmousemove=e=>{const g=list[Math.floor((e.offsetX*(W/svg.clientWidth)-pl)/bw)];if(!g){tip.hidden=true;return}tip.hidden=false;tip.innerHTML=`<b>${esc(gname(g))}</b> (${SN(g.s)})<br>Field ${g.F.toFixed(2)} · depth ${g.D.toFixed(2)}<br>${g.nations} nations, ${g.events} events`;tip.style.left=Math.min(e.offsetX+12,W-220)+'px';tip.style.top='10px'};svg.onmouseleave=()=>tip.hidden=true;
+  svg.onclick=e=>{const g=list[Math.floor((e.offsetX*(W/svg.clientWidth)-pl)/bw)];if(g)location.hash='#games/'+g.id};
+  $('absT').innerHTML=`<thead><tr><th class="l">Games</th><th>Field</th><th class="l">Missing (share of medals)</th></tr></thead><tbody>`+
+   list.filter(g=>g.F<.97).sort((a,b)=>a.F-b.F).map(g=>`<tr><td class="l">${glink(g)}</td><td>${g.F.toFixed(2)}</td><td class="l">${g.abs.slice(0,5).map(([c,v])=>`${c==='RUS'&&g.y<1992?flag('URS'):flag(c)}${esc(absName(c,g))} ${(v*100).toFixed(1)}%`).join(', ')}</td></tr>`).join('')+'</tbody>';
+  const cs=[...new Set(list.flatMap(g=>g.med.map(r=>r[0])))].filter(c=>!M.not_nations.includes(c)).sort((a,b)=>nm(a).localeCompare(nm(b)));
+  const cur=$('sNoc').value||'USA';$('sNoc').innerHTML=cs.map(c=>`<option value="${c}">${esc(nm(c))}</option>`).join('');$('sNoc').value=cs.includes(cur)?cur:cs[0];
+  const draw=()=>{const c=$('sNoc').value;const rows=list.filter(g=>g.r[c]).map(g=>({g,eg:eqGolds(g.id,c),raw:medRow(g,c)[1]/g.med.reduce((a,b)=>a+b[1],0)*M.ref_events[g.s]}));
+    const sv=$('sSvg'),W=sv.clientWidth||500,H=sv.clientHeight||300,pl=34,pb=24;const mx=Math.max(1,...rows.map(r=>Math.max(r.eg,r.raw)));
+    const x=y0=>pl+(y0-1896)/(2026-1896)*(W-pl-10),y=v=>H-pb-v/mx*(H-pb-10);let s='<g class="axis">';for(let v=0;v<=mx;v+=Math.max(5,Math.ceil(mx/5/5)*5))s+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-4}" y="${y(v)+4}" text-anchor="end">${v}</text>`;
+    for(let yr=1900;yr<=2020;yr+=20)s+=`<text x="${x(yr)}" y="${H-6}" text-anchor="middle">${yr}</text>`;s+='</g>';
+    for(const sea of 'SW'){const R=rows.filter(r=>r.g.s===sea);if(!R.length)continue;const col=sea==='S'?'var(--a)':'#3aa6a0';
+      s+=`<polyline fill="none" stroke="${col}" stroke-width="1" opacity=".5" points="${R.map(r=>`${x(r.g.y)},${y(r.raw)}`).join(' ')}"/><polyline fill="none" stroke="${col}" stroke-width="2.5" points="${R.map(r=>`${x(r.g.y)},${y(r.eg)}`).join(' ')}"/>`+R.map(r=>`<circle cx="${x(r.g.y)}" cy="${y(r.eg)}" r="3.5" fill="${col}"><title>${esc(gname(r.g))}: ${f1(r.eg)} modern golds (actual share ${f1(r.raw)})</title></circle>`).join('')}
+    sv.setAttribute('viewBox',`0 0 ${W} ${H}`);sv.innerHTML=s};
+  $('sNoc').onchange=draw;draw();
+}
+
+/* ---------------- Map ---------------- */
+let world=null;
+async function routeMap(){
+  const list=G.filter(inSea);
+  $('mapH').textContent=`Every ${season==='A'?'host':SN(season)+' host'}, ${list[0].y}–${list.at(-1).y}`;
+  try{if(!world){await Promise.all([window.topojson?0:loadScript('https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js'),window.d3?0:loadScript('https://cdnjs.cloudflare.com/ajax/libs/d3/7.9.0/d3.min.js')]);
+    const w=await fetch('https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json').then(r=>r.json());world=topojson.feature(w,w.objects.countries)}}catch(e){$('mapSvg').outerHTML='<p class="note">Map could not load: '+esc(e.message)+'</p>';return}
+  const svg=d3.select('#mapSvg'),W=$('mapSvg').clientWidth||900,H=$('mapSvg').clientHeight||500;
+  svg.attr('viewBox',`0 0 ${W} ${H}`).selectAll('*').remove();
+  const proj=d3.geoNaturalEarth1().fitExtent([[6,6],[W-6,H-6]],{type:'Sphere'}),path=d3.geoPath(proj);
+  const gz=svg.append('g');
+  gz.selectAll('path').data(world.features).join('path').attr('class','land').attr('d',path);
+  const pts=list.filter(g=>g.ll).map(g=>({g,p:proj([g.ll[1],g.ll[0]])}));
+  const rs=d3.scaleSqrt().domain([0,210]).range([3,13]);
+  const tip=$('mapTip');
+  gz.selectAll('circle').data(pts.sort((a,b)=>b.g.nations-a.g.nations)).join('circle').attr('class','hostc').attr('cx',d=>d.p[0]).attr('cy',d=>d.p[1]).attr('r',d=>rs(d.g.nations||10))
+    .attr('fill',d=>d.g.s==='S'?'var(--a)':'#3aa6a0').attr('fill-opacity',.8)
+    .on('mousemove',(e,d)=>{tip.hidden=false;tip.innerHTML=`<b>${d.g.y} ${SN(d.g.s)} · ${esc(d.g.city)}</b><br>${esc(d.g.stadium)}<br>${d.g.nations} nations · ${d.g.events} events`;const b=$('mapFig').getBoundingClientRect();tip.style.left=Math.min(e.clientX-b.left+12,b.width-290)+'px';tip.style.top=(e.clientY-b.top-10)+'px'})
+    .on('mouseleave',()=>tip.hidden=true).on('click',(e,d)=>location.hash='#games/'+d.g.id);
+  svg.call(d3.zoom().scaleExtent([1,8]).on('zoom',e=>{gz.attr('transform',e.transform);gz.selectAll('circle').attr('r',d=>rs(d.g.nations||10)/e.transform.k).attr('stroke-width',1.2/e.transform.k)}));
+  const byC={};for(const g of list){if(!g.host)continue;(byC[g.host]??=[]).push(g)}
+  $('hostT').innerHTML=`<thead><tr><th class="l">Country</th><th>Summer</th><th>Winter</th><th class="l">Games</th></tr></thead><tbody>`+Object.entries(byC).sort((a,b)=>b[1].length-a[1].length||nm(a[0]).localeCompare(nm(b[0]))).map(([c,gs])=>`<tr><td class="l">${nlink(c)}</td><td>${gs.filter(g=>g.s==='S').length}</td><td>${gs.filter(g=>g.s==='W').length}</td><td class="l">${gs.map(glink).join(', ')}</td></tr>`).join('')+'</tbody>';
+  const byCity={};for(const g of list)(byCity[city(g)]??=[]).push(g);
+  $('cityT').innerHTML=`<thead><tr><th class="l">City</th><th>Times</th><th class="l">Games</th></tr></thead><tbody>`+Object.entries(byCity).filter(([,v])=>v.length>1).sort((a,b)=>b[1].length-a[1].length).map(([c,gs])=>`<tr><td class="l">${esc(c)}</td><td>${gs.length}</td><td class="l">${gs.map(g=>`<a class="gl" href="#games/${g.id}">${g.y} ${SN(g.s)}</a>`).join(', ')}</td></tr>`).join('')+'</tbody>';
+}
+
+/* ---------------- TV ---------------- */
+async function routeTv(){
+  if(!TV)TV=await J('tv.json');
+  const draw=()=>{
+    const k=segVal('tvM'),rows=TV.filter(t=>t[k]!=null&&inSea(GI[t.g]));
+    const svg=$('tvSvg'),W=svg.clientWidth||900,H=svg.clientHeight||340,pl=40,pb=28,pt=12,bw=(W-pl)/Math.max(1,rows.length);
+    const mx=Math.max(...rows.map(r=>r[k]),1)*1.08,y=v=>H-pb-v/mx*(H-pb-pt);let s='<g class="axis">';
+    for(let v=0;v<=mx;v+=10)s+=`<line x1="${pl}" x2="${W}" y1="${y(v)}" y2="${y(v)}"/><text x="${pl-4}" y="${y(v)+4}" text-anchor="end">${v}${k==='v'?'M':''}</text>`;s+='</g>';
+    rows.forEach((r,i)=>{const g=GI[r.g],x=pl+i*bw;const alt=/platforms|streaming|afternoon/i.test(r.b);
+      s+=`<rect data-i="${i}" x="${x+bw*.12}" y="${y(r[k])}" width="${bw*.76}" height="${H-pb-y(r[k])}" fill="${g.s==='S'?'var(--a)':'#3aa6a0'}" ${alt?'fill-opacity=".55" stroke-dasharray="3 2" stroke="var(--ink)"':''}/><text x="${x+bw/2}" y="${H-10}" text-anchor="middle" style="fill:var(--mute);font-size:11px">${g.y}${g.s==='W'?'W':''}</text>`});
+    svg.setAttribute('viewBox',`0 0 ${W} ${H}`);svg.innerHTML=s;
+    const tip=$('tvTip');svg.onmousemove=e=>{const r=rows[Math.floor((e.offsetX*(W/svg.clientWidth)-pl)/bw)];if(!r){tip.hidden=true;return}const g=GI[r.g];tip.hidden=false;tip.innerHTML=`<b>${esc(gname(g))}</b> (${r.net})<br>${r.v!=null?r.v+'M viewers':''}${r.r!=null?' · '+r.r+' rating':''}<br>${esc(r.b)}`;tip.style.left=Math.min(e.offsetX+12,W-260)+'px';tip.style.top='10px'};svg.onmouseleave=()=>tip.hidden=true;
+  };
+  $('tvM').onclick=e=>{const b=e.target.closest('button');if(b){seg('tvM',b.dataset.v);draw()}};draw();
+  $('tvT').innerHTML=`<thead><tr><th class="l">Games</th><th class="l">Network</th><th>Rating</th><th>Viewers</th><th class="l">What it counts</th><th class="l">Source</th></tr></thead><tbody>`+
+   TV.filter(t=>inSea(GI[t.g])).slice().reverse().map(t=>`<tr><td class="l">${glink(GI[t.g])}</td><td class="l">${t.net}</td><td>${t.r??'–'}</td><td>${t.v!=null?t.v+'M':'–'}</td><td class="l" style="white-space:normal">${esc(t.b)}</td><td class="l"><a href="${esc(t.src)}" target="_blank" rel="noopener">Sports Media Watch</a></td></tr>`).join('')+'</tbody>';
+}
+</script>
+</body>
+</html>

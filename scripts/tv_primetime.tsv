@@ -1,0 +1,31 @@
+# U.S. primetime coverage of each Olympics: average Nielsen household rating and average viewers (millions), as
+# Sports Media Watch reported them. Columns: games, network, rating, viewers (M), basis, source article.
+# Transcribed by hand from the articles linked in the last column. Figures are SMW's; methods changed over time
+# (see the basis column): from 2016 they include cable and streaming, and from Paris 2024 a live afternoon window too.
+1960W	CBS	25.7		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1964W	ABC	14.9		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1968W	ABC	13.5		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1972W	NBC	17.2		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1976W	ABC	21.7		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1980W	ABC	23.8		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1984W	ABC	18.4		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1988W	ABC	19.3		Primetime average rating	https://www.sportsmediawatch.com/2010/02/winter-olympics-numbers-game/
+1992S	NBC	17.1	25.9	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+1992W	CBS	18.7	29.0	Primetime, CBS	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+1994W	CBS	27.8	43.2	Primetime, CBS	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+1996S	NBC	21.6	33.1	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+1998W	CBS	16.3	25.1	Primetime, CBS	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2000S	NBC	13.8	21.5	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2002W	NBC	19.2	32.0	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2004S	NBC	15.0	24.6	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2006W	NBC	12.2	20.2	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2008S	NBC	16.2	27.7	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2010W	NBC	13.8	24.4	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2012S	NBC	17.5	31.1	Primetime, NBC	https://www.sportsmediawatch.com/2012/08/2012-london-olympics-highest-rated-most-viewed-since-2002/
+2014W	NBC	12.2	21.3	Primetime, NBC	https://www.sportsmediawatch.com/2018/02/winter-olympics-tv-ratings-record-low/
+2016S	NBC	14.4	25.4	Primetime, NBC (27.0M across NBC platforms)	https://www.sportsmediawatch.com/2016/08/olympics-lowest-rated-since-2000-nbc-viewership-rio-primetime/
+2018W	NBC	11.3	19.8	Primetime across broadcast, cable and streaming (NBC alone: 10.1, 17.8M)	https://www.sportsmediawatch.com/2018/02/winter-olympics-tv-ratings-record-low/
+2020S	NBC		15.6	Primetime across NBC TV and digital platforms (later revised to 16.9M)	https://www.sportsmediawatch.com/2021/08/olympics-ratings-nbc-lowest-ever-viewership-summer-winter-tokyo/
+2022W	NBC		11.4	Primetime across NBC platforms incl. streaming (10.7M on TV)	https://www.sportsmediawatch.com/2022/02/beijing-olympics-ratings-least-watched-ever-nbc-primetime/
+2024S	NBC		30.7	Live afternoon + primetime replay, all NBC platforms incl. streaming (Nielsen-only about 26.6M)	https://www.sportsmediawatch.com/2024/08/olympics-viewership-tops-30-million-combined-nbc-womens-basketball-final/
+2026W	NBC		23.5	Live afternoon + primetime encore, all NBC platforms incl. streaming	https://www.sportsmediawatch.com/2026/02/winter-olympics-ratings-recap-nbc-milan-cortina-viewership/
