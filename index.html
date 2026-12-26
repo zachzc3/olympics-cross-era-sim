@@ -136,7 +136,7 @@ td.g,th.g{color:light-dark(#8a6d00,#e2c24a)}
 .evl{columns:2 320px;column-gap:28px}.evl div{break-inside:avoid;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
 .evl b{font-weight:600}
 #mapFig{position:relative;height:min(62vh,560px);border:1px solid var(--line);border-radius:8px;background:var(--card);overflow:hidden}
-#mapSvg{width:100%;height:100%;display:block}
+#mapSvg{touch-action:pan-y;width:100%;height:100%;display:block}
 .land{fill:light-dark(#e6e4dc,#22262c);stroke:var(--bg);stroke-width:.5}
 .hostc{stroke:#fff;stroke-width:1.2;cursor:pointer}
 .hostc:hover{stroke:var(--ink);stroke-width:2}
@@ -722,7 +722,8 @@ async function routeMap(){
     .attr('fill',d=>d.g.s==='S'?'var(--a)':'#3aa6a0').attr('fill-opacity',.8)
     .on('mousemove',(e,d)=>{tip.hidden=false;tip.innerHTML=`<b>${d.g.y} ${SN(d.g.s)} · ${esc(d.g.city)}</b><br>${esc(d.g.stadium)}<br>${d.g.nations} nations · ${d.g.events} events`;const b=$('mapFig').getBoundingClientRect();tip.style.left=Math.min(e.clientX-b.left+12,b.width-290)+'px';tip.style.top=(e.clientY-b.top-10)+'px'})
     .on('mouseleave',()=>tip.hidden=true).on('click',(e,d)=>location.hash='#games/'+d.g.id);
-  svg.call(d3.zoom().scaleExtent([1,8]).on('zoom',e=>{gz.attr('transform',e.transform);gz.selectAll('circle').attr('r',d=>rs(d.g.nations||10)/e.transform.k).attr('stroke-width',1.2/e.transform.k)}));
+  // One finger scrolls the page until the map is zoomed in; two fingers always work the map.
+  svg.call(d3.zoom().scaleExtent([1,8]).filter(e=>e.touches?e.touches.length>1||d3.zoomTransform(svg.node()).k>1.01:(!e.ctrlKey||e.type==='wheel')&&!e.button).on('zoom',e=>{svg.style('touch-action',e.transform.k>1.01?'none':'pan-y');gz.attr('transform',e.transform);gz.selectAll('circle').attr('r',d=>rs(d.g.nations||10)/e.transform.k).attr('stroke-width',1.2/e.transform.k)}));
   const byC={};for(const g of list){if(!g.host)continue;(byC[g.host]??=[]).push(g)}
   $('hostT').innerHTML=`<thead><tr><th class="l">Country</th><th>Summer</th><th>Winter</th><th class="l">Games</th></tr></thead><tbody>`+Object.entries(byC).sort((a,b)=>b[1].length-a[1].length||nm(a[0]).localeCompare(nm(b[0]))).map(([c,gs])=>`<tr><td class="l">${nlink(c)}</td><td>${gs.filter(g=>g.s==='S').length}</td><td>${gs.filter(g=>g.s==='W').length}</td><td class="l">${gs.map(glink).join(', ')}</td></tr>`).join('')+'</tbody>';
   const byCity={};for(const g of list)(byCity[city(g)]??=[]).push(g);
